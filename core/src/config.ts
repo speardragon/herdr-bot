@@ -1,5 +1,6 @@
 import { homedir, userInfo } from "node:os";
 import { join } from "node:path";
+import { normalizeIpcEndpoint } from "./ipc.ts";
 
 export const DEFAULT_TURN_TIMEOUT_MS = 180_000;
 export const DEFAULT_BRIEF_TIMEOUT_MS = 60_000;
@@ -45,7 +46,7 @@ function defaultUserName(): string {
 /** Where herdr keeps a session's API socket: the main session at the config root, named ones under `sessions/<name>/`. */
 export function herdrSessionSocketPath(session: string): string {
   const root = join(homedir(), ".config", "herdr");
-  return session === "default" ? join(root, "herdr.sock") : join(root, "sessions", session, "herdr.sock");
+  return normalizeIpcEndpoint(session === "default" ? join(root, "herdr.sock") : join(root, "sessions", session, "herdr.sock"));
 }
 
 export function resolveConfig(env: NodeJS.ProcessEnv = process.env): HostConfig {
@@ -59,8 +60,8 @@ export function resolveConfig(env: NodeJS.ProcessEnv = process.env): HostConfig 
     // the session the *terminal* lives in (usually `default`). An app launched from such a terminal
     // would then subscribe to a session that has none of the bots' panes -- every per-pane
     // subscription refused with pane_not_found, retried forever, and no live status events at all.
-    herdrSocketPath: nonEmpty(env.HERDR_BOT_SOCKET_PATH) ?? herdrSessionSocketPath(herdrSession),
-    controlSocketPath: join(home, "host.sock"),
+    herdrSocketPath: normalizeIpcEndpoint(nonEmpty(env.HERDR_BOT_SOCKET_PATH) ?? herdrSessionSocketPath(herdrSession)),
+    controlSocketPath: normalizeIpcEndpoint(join(home, "host.sock")),
     cliPath: join(home, "bin", "herdr-bot"),
     userName: nonEmpty(env.HERDR_BOT_USER_NAME) ?? defaultUserName(),
     turnTimeoutMs: positiveInt(env.HERDR_BOT_TURN_TIMEOUT_MS, DEFAULT_TURN_TIMEOUT_MS),

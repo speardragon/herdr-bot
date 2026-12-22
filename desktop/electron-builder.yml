@@ -18,5 +18,18 @@ mac:
     # The in-app updater downloads the zip (no disk image to mount), see desktop/src/app-update.ts.
     - target: zip
       arch: [arm64, x64]
+win:
+  target:
+    - target: nsis
+      arch: [x64]
+    - target: portable
+      arch: [x64]
+linux:
+  category: Development
+  target:
+    - target: AppImage
+      arch: [x64]
+    - target: deb
+      arch: [x64]
 artifactName: herdr-bot-${version}-${arch}.${ext}
 npmRebuild: false

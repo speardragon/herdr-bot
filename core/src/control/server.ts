@@ -3,6 +3,7 @@ import { mkdirSync, unlinkSync } from "node:fs";
 import { dirname } from "node:path";
 import { log } from "../log.ts";
 import { ndjsonSplitter } from "../herdr/socket.ts";
+import { normalizeIpcEndpoint } from "../ipc.ts";
 import { ControlError, parseControlRequest, type ControlResponse } from "./protocol.ts";
 
 export type ControlHandler = (method: string, params: Record<string, unknown>) => Promise<unknown>;
@@ -13,6 +14,10 @@ export interface ControlServer {
 }
 
 const PROBE_TIMEOUT_MS = 300;
+
+function isNamedPipe(path: string): boolean {
+  return path.startsWith("\\\\.\\pipe\\");
+}
 
 function probeLiveSocket(socketPath: string): Promise<boolean> {
   return new Promise((resolve) => {
@@ -57,13 +62,17 @@ function serveConnection(socket: Socket, handler: ControlHandler): void {
 }
 
 export async function startControlServer(socketPath: string, handler: ControlHandler): Promise<ControlServer> {
-  if (await probeLiveSocket(socketPath)) throw new ControlError("host_already_running", `another herdr-bot host owns ${socketPath}`);
-  try {
-    unlinkSync(socketPath);
-  } catch {
-    // no stale socket file
+  const endpoint = normalizeIpcEndpoint(socketPath);
+  if (await probeLiveSocket(endpoint)) throw new ControlError("host_already_running", `another herdr-bot host owns ${endpoint}`);
+  socketPath = endpoint;
+  if (!isNamedPipe(socketPath)) {
+    try {
+      unlinkSync(socketPath);
+    } catch {
+      // no stale socket file
+    }
+    mkdirSync(dirname(socketPath), { recursive: true });
   }
-  mkdirSync(dirname(socketPath), { recursive: true });
   const sockets = new Set<Socket>();
   const server: Server = createServer((socket) => {
     sockets.add(socket);
@@ -78,14 +87,18 @@ export async function startControlServer(socketPath: string, handler: ControlHan
     socketPath,
     close: () => new Promise((resolve) => {
       server.close(() => {
-        try {
-          unlinkSync(socketPath);
-        } catch {
-          // already removed
+        if (!isNamedPipe(socketPath)) {
+          try {
+            unlinkSync(socketPath);
+          } catch {
+            // already removed
+          }
         }
         resolve();
       });
+      (server as Server & { closeAllConnections?: () => void }).closeAllConnections?.();
       for (const socket of sockets) socket.destroy();
+      if (process.platform === "win32") setTimeout(resolve, 250).unref();
     }),
   };
 }
