@@ -3,10 +3,20 @@
   "version": "1.3.0",
   "private": true,
   "license": "MIT",
-  "repository": { "type": "git", "url": "git+https://github.com/speardragon/herdr-bot.git" },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/speardragon/herdr-bot.git"
+  },
   "type": "module",
-  "engines": { "node": ">=24.0.0" },
-  "workspaces": ["core", "cli", "renderer", "desktop"],
+  "engines": {
+    "node": ">=22.14.0"
+  },
+  "workspaces": [
+    "core",
+    "cli",
+    "renderer",
+    "desktop"
+  ],
   "scripts": {
     "test": "node --test \"core/test/**/*.test.ts\" \"cli/test/**/*.test.ts\" \"desktop/test/**/*.test.ts\" \"renderer/test/**/*.test.ts\"",
     "typecheck": "tsc -p core/tsconfig.json && tsc -p cli/tsconfig.json && tsc -p desktop/tsconfig.json --noEmit && tsc -p renderer/tsconfig.json",
@@ -26,8 +36,8 @@
     "typescript": "7.0.2"
   },
   "overrides": {
-    "@tiptap/extension-bubble-menu": "3.14.0",
-    "@tiptap/extension-floating-menu": "3.14.0",
-    "@tiptap/core": "3.14.0"
+    "@tiptap/extension-bubble-menu": "3.35.3",
+    "@tiptap/extension-floating-menu": "3.35.3",
+    "@tiptap/core": "3.35.3"
   }
 }

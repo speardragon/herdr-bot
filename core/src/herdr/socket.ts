@@ -1,5 +1,6 @@
 import { connect } from "node:net";
 import { HerdrError } from "./types.ts";
+import { normalizeIpcEndpoint } from "../ipc.ts";
 
 export interface HerdrEvent {
   readonly event: string;
@@ -40,7 +41,7 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 
 /** One connection = one events.subscribe; nothing else is ever written on it. */
 export function subscribeHerdrEvents(socketPath: string, subscriptions: readonly Record<string, unknown>[], handlers: HerdrSubscriptionHandlers, options: HerdrSubscriptionOptions = {}): HerdrSubscription {
-  const socket = connect(socketPath);
+  const socket = connect(normalizeIpcEndpoint(socketPath));
   let ready = false;
   let notified = false;
   let lastError: Error | null = null;

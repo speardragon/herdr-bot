@@ -1,5 +1,6 @@
 import { connect } from "node:net";
 import { ndjsonSplitter } from "../herdr/socket.ts";
+import { normalizeIpcEndpoint } from "../ipc.ts";
 import { CONTROL_ERROR_CODES, ControlError, parseControlResponse } from "./protocol.ts";
 
 let requestCounter = 0;
@@ -8,7 +9,7 @@ let requestCounter = 0;
 export function controlRequest(socketPath: string, method: string, params: Record<string, unknown>, timeoutMs = 10_000): Promise<unknown> {
   return new Promise((resolve, reject) => {
     const id = `c${++requestCounter}`;
-    const socket = connect(socketPath);
+    const socket = connect(normalizeIpcEndpoint(socketPath));
     let settled = false;
     const finish = (fn: () => void): void => {
       if (settled) return;

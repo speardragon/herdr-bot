@@ -8,6 +8,7 @@ import { ControlError, parseControlRequest } from "../src/control/protocol.ts";
 import { startControlServer } from "../src/control/server.ts";
 import { controlRequest } from "../src/control/client.ts";
 import { makeTempHome } from "./helpers/temp-home.ts";
+import { normalizeIpcEndpoint } from "../src/ipc.ts";
 
 test("parseControlRequest validates shape", () => {
   assert.deepEqual(parseControlRequest('{"id":"1","method":"say","params":{"a":1}}'), { id: "1", method: "say", params: { a: 1 } });
@@ -62,7 +63,7 @@ test("close() destroys open connections instead of waiting for peers to hang up"
   const temp = makeTempHome();
   const socketPath = join(temp.home, "host.sock");
   const server = await startControlServer(socketPath, async () => null);
-  const silentPeer = connect(socketPath);
+  const silentPeer = connect(normalizeIpcEndpoint(socketPath));
   await new Promise<void>((resolve, reject) => {
     silentPeer.once("connect", resolve);
     silentPeer.once("error", reject);
@@ -71,7 +72,7 @@ test("close() destroys open connections instead of waiting for peers to hang up"
     const start = Date.now();
     await server.close();
     assert.ok(Date.now() - start < 1000, "close() should resolve promptly even with an open peer connection");
-    assert.equal(existsSync(socketPath), false);
+    if (process.platform !== "win32") assert.equal(existsSync(socketPath), false);
   } finally {
     silentPeer.destroy();
     temp.cleanup();
@@ -79,6 +80,7 @@ test("close() destroys open connections instead of waiting for peers to hang up"
 });
 
 test("a stale socket file backed by a wedged listener is treated as dead once the probe times out", async () => {
+  if (process.platform === "win32") return;
   const temp = makeTempHome();
   const socketPath = join(temp.home, "host.sock");
 
