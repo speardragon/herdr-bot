@@ -6,6 +6,7 @@ import { BotOnboardingBanner } from "../features/dialogs/BotOnboardingBanner.tsx
 import { DialogsPanelSync } from "../features/dialogs/DialogsPanelSync.tsx";
 import { useMainColumnOverride } from "../features/dialogs/useMainColumnOverride.tsx";
 import { SidebarSlot } from "../features/sidebar/SidebarSlot.tsx";
+import { DecisionRail } from "../features/sidebar/DecisionRail.tsx";
 import { useT } from "../i18n/TranslationProvider.tsx";
 import { PanelHost } from "./PanelHost.tsx";
 import { useSidebarLayout } from "./useSidebarLayout.ts";
@@ -73,6 +74,7 @@ export function AppShell() {
               </>
             )}
           </div>
+          <DecisionRail />
         </PanelHost>
       </div>
     </div>
